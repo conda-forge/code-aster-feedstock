@@ -693,6 +693,102 @@ index 22a89aff4e..39900b736e 100644
  };
  template <>
  struct npy_type< ASTERDOUBLE > {
+diff --git a/bibcxx/PythonBindings/NumpyInterface.cxx b/bibcxx/PythonBindings/NumpyInterface.cxx
+--- a/bibcxx/PythonBindings/NumpyInterface.cxx
++++ b/bibcxx/PythonBindings/NumpyInterface.cxx
+--- a/bibcxx/PythonBindings/NumpyInterface.cxx
++++ b/bibcxx/PythonBindings/NumpyInterface.cxx
+@@ -53,7 +53,7 @@
+         throw std::runtime_error( "Failed to get memory pointer" );
+     }
+ 
+-    ArrayType array( { static_cast< ssize_t >( size ) }, { sizeof( ValueType ) }, dataPtr,
++    ArrayType array( { static_cast< py::ssize_t >( size ) }, { sizeof( ValueType ) }, dataPtr,
+                      ownerCapsule( jvect ) );
+     array.attr( "flags" ).attr( "writeable" ) = false;
+     return array;
+@@ -79,7 +79,7 @@
+         throw std::runtime_error( "Failed to get memory pointer" );
+     }
+ 
+-    ArrayType array( { static_cast< ssize_t >( totalSize ) }, { sizeof( ValueType ) }, dataPtr,
++    ArrayType array( { static_cast< py::ssize_t >( totalSize ) }, { sizeof( ValueType ) }, dataPtr,
+                      ownerCapsule( jcoll ) );
+     array.attr( "flags" ).attr( "writeable" ) = false;
+     return array;
+@@ -110,7 +110,7 @@
+         throw std::runtime_error( "Failed to get memory pointer" );
+     }
+ 
+-    ArrayType array( { static_cast< ssize_t >( size ) }, { sizeof( ValueType ) }, dataPtr, owner );
++    ArrayType array( { static_cast< py::ssize_t >( size ) }, { sizeof( ValueType ) }, dataPtr, owner );
+     array.attr( "flags" ).attr( "writeable" ) = false;
+     return array;
+ }
+@@ -123,7 +123,7 @@
+         return NpyArrayReal( 0 );
+     }
+ 
+-    NpyArrayReal array( { static_cast< ssize_t >( size ) }, { sizeof( ASTERDOUBLE ) },
++    NpyArrayReal array( { static_cast< py::ssize_t >( size ) }, { sizeof( ASTERDOUBLE ) },
+                         medvect->getDataPtr(), ownerCapsule( medvect ) );
+     array.attr( "flags" ).attr( "writeable" ) = false;
+     return array;
+@@ -174,8 +174,8 @@
+     auto values = coords->getValues();
+     int ncol = 3;
+     auto nrow = values->size() / ncol;
+-    std::vector< ssize_t > shape = { nrow, ncol };
+-    std::vector< ssize_t > strides = { 3 * sizeof( ASTERDOUBLE ), sizeof( ASTERDOUBLE ) };
++    std::vector< py::ssize_t > shape = { nrow, ncol };
++    std::vector< py::ssize_t > strides = { 3 * sizeof( ASTERDOUBLE ), sizeof( ASTERDOUBLE ) };
+     NpyArrayReal array( shape, strides, values->getDataPtr(), ownerCapsule( values ) );
+     return array;
+ }
+@@ -187,11 +187,11 @@
+     auto values = field->getValues();
+     auto bools = field->getLogicalValues();
+     auto size = values->size();
+-    auto ncol = (ssize_t)field->getNumberOfComponents();
++    auto ncol = (py::ssize_t)field->getNumberOfComponents();
+     auto nrow = size / ncol;
+-    std::vector< ssize_t > shape = { nrow, ncol };
+-    std::vector< ssize_t > strides = { ncol * (ssize_t)sizeof( ValueType ), sizeof( ValueType ) };
+-    std::vector< ssize_t > strides_mask = { ncol * (ssize_t)sizeof( bool ), sizeof( bool ) };
++    std::vector< py::ssize_t > shape = { nrow, ncol };
++    std::vector< py::ssize_t > strides = { ncol * (py::ssize_t)sizeof( ValueType ), sizeof( ValueType ) };
++    std::vector< py::ssize_t > strides_mask = { ncol * (py::ssize_t)sizeof( bool ), sizeof( bool ) };
+ 
+     py::array_t< ValueType > array_values( shape, strides, values->getDataPtr(),
+                                            ownerCapsule( values ) );
+@@ -210,17 +210,17 @@
+     auto bools = field->getLogicalValues();
+     auto size = values->size();
+     auto modes = field->getTypeAndLocatedComponentIds();
+-    auto ncol = (ssize_t)field->getNumberOfComponents();
++    auto ncol = (py::ssize_t)field->getNumberOfComponents();
+     auto nrow = size / ncol;
+-    auto nbma = (ssize_t)( modes->size() / 2 );
+-    std::vector< ssize_t > shape = { nrow, ncol };
+-    std::vector< ssize_t > strides = { ncol * (ssize_t)sizeof( ValueType ), sizeof( ValueType ) };
+-    std::vector< ssize_t > strides_mask = { ncol * (ssize_t)sizeof( bool ), sizeof( bool ) };
+-
+-    std::vector< ssize_t > shape_sizes = { sizes->size() };
+-    std::vector< ssize_t > shape_modes = { nbma, 2 };
+-    std::vector< ssize_t > strides_sizes = { sizeof( ASTERINTEGER ) };
+-    std::vector< ssize_t > strides_modes = { 2 * (ssize_t)sizeof( ASTERINTEGER ),
++    auto nbma = (py::ssize_t)( modes->size() / 2 );
++    std::vector< py::ssize_t > shape = { nrow, ncol };
++    std::vector< py::ssize_t > strides = { ncol * (py::ssize_t)sizeof( ValueType ), sizeof( ValueType ) };
++    std::vector< py::ssize_t > strides_mask = { ncol * (py::ssize_t)sizeof( bool ), sizeof( bool ) };
++
++    std::vector< py::ssize_t > shape_sizes = { sizes->size() };
++    std::vector< py::ssize_t > shape_modes = { nbma, 2 };
++    std::vector< py::ssize_t > strides_sizes = { sizeof( ASTERINTEGER ) };
++    std::vector< py::ssize_t > strides_modes = { 2 * (py::ssize_t)sizeof( ASTERINTEGER ),
+                                              sizeof( ASTERINTEGER ) };
+ 
+     py::array_t< ValueType > array_values( shape, strides, values->getDataPtr(),
 diff --git a/bibcxx/wscript b/bibcxx/wscript
 index 651196d1ba..a5ec820b2e 100644
 --- a/bibcxx/wscript
