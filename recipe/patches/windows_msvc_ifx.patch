@@ -693,9 +693,6 @@ index 22a89aff4e..39900b736e 100644
  };
  template <>
  struct npy_type< ASTERDOUBLE > {
-diff --git a/bibcxx/PythonBindings/NumpyInterface.cxx b/bibcxx/PythonBindings/NumpyInterface.cxx
---- a/bibcxx/PythonBindings/NumpyInterface.cxx
-+++ b/bibcxx/PythonBindings/NumpyInterface.cxx
 --- a/bibcxx/PythonBindings/NumpyInterface.cxx
 +++ b/bibcxx/PythonBindings/NumpyInterface.cxx
 @@ -53,7 +53,7 @@
