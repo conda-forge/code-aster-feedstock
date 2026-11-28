@@ -31,3 +31,13 @@ zzzz505a
 
 # parallel non-regression values not reproducible between runs (passes on rerun most of the time)
 zzzz155f
+
+# 18.1.17: parallel non-regression values differ from the reference with
+# conda-forge petsc 3.26 / mumps-mpi (to be reported upstream)
+zzzz155q
+zzzz155r
+zzzz216d
+zzzz216e
+zzzz217h
+ssnp175j
+zzzz509f

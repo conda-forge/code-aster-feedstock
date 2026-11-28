@@ -36,3 +36,27 @@ sdll159a
 sdnd111a
 sdlv126e
 sdlv126f
+
+# 18.1.17 on the Windows ifx/MKL toolchain: non-regression values differ from
+# the reference (hplv*, sdls504b/f, sdll137d, ssnl130f, ssnp178u, zzzz503f,
+# comp005c) or the sequential solver reports a near-singular matrix (ssnd116c)
+comp005c
+hplv106a
+hplv106b
+hplv106c
+hplv108a
+hplv108b
+hplv108c
+hplv108d
+hplv108e
+hplv111a
+hplv111b
+hplv111c
+hplv111d
+sdll137d
+sdls504b
+sdls504f
+ssnd116c
+ssnl130f
+ssnp178u
+zzzz503f
