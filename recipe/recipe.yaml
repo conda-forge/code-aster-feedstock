@@ -26,8 +26,6 @@ source:
       # numpy >= 2.4: trapz was removed, int() of a 1-element array raises;
       # medcoupling python 3.13 bindings: MEDFileFields iterator is not iterable
       - patches/numpy_py313_compat.patch
-      # petsc >= 3.25 Fortran modules export interfaces that clash with aster_petsc_module.F90
-      - patches/petsc_3_25_compat.patch
       # petsc >= 3.26 removed the Fortran PetscOffset datatype, which is only used in a kind() sanity check
       - patches/petsc_3_26_compat.patch
       # petsc4py >= 3.26 removed the Mat.getVecLeft/getVecRight/getVecs/PtAP aliases of

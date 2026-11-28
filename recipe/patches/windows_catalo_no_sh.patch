@@ -8,7 +8,7 @@ unused there: return an empty value.
 diff -ru a/catalo/wscript b/catalo/wscript
 --- a/catalo/wscript
 +++ b/catalo/wscript
-@@ -79,6 +79,9 @@ def pre_build_catalo(self):
+@@ -78,6 +78,9 @@
  def _eval_shell_var(var_expr: str | list[str]):
      """Evaluate an environment variable using the shell (to support "${VAR:-default}")."""
      var_expr = ":".join(Utils.to_list(var_expr))
@@ -16,5 +16,5 @@ diff -ru a/catalo/wscript b/catalo/wscript
 +        # no 'sh' on Windows, and LD_PRELOAD is meaningless there
 +        return ""
      var_value = subprocess.run(
-         ["sh", "-c", f'printf "%s" "{var_expr}"'], capture_output=True, text=True
+         ["sh", "-c", f'printf "%s" "{var_expr}"'], capture_output=True, text=True, check=True
      ).stdout

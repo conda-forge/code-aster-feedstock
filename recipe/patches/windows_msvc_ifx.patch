@@ -670,36 +670,6 @@ index e4f9700e18..4d45fe8e43 100644
      return (MGISBehaviour *)( addr );
  }
  
-diff --git a/bibcxx/DataFields/MeshCoordinatesField.cxx b/bibcxx/DataFields/MeshCoordinatesField.cxx
-index 70e335d..d1298cc 100644
---- a/bibcxx/DataFields/MeshCoordinatesField.cxx
-+++ b/bibcxx/DataFields/MeshCoordinatesField.cxx
-@@ -103,8 +103,8 @@ VectorLong MeshCoordinatesField::_getDOFsToUse( const VectorString &list_cmp ) c
- py::array_t< ASTERDOUBLE > MeshCoordinatesField::toNumpy() {
-     py::object parent = py::cast( shared_from_this() );
-
--    std::vector< ssize_t > shape = { _valuesList->size() / 3, 3 };
--    std::vector< ssize_t > strides = { 3 * sizeof( ASTERDOUBLE ), sizeof( ASTERDOUBLE ) };
-+    std::vector< py::ssize_t > shape = { _valuesList->size() / 3, 3 };
-+    std::vector< py::ssize_t > strides = { 3 * sizeof( ASTERDOUBLE ), sizeof( ASTERDOUBLE ) };
-     py::array_t< ASTERDOUBLE > array( shape, strides, _valuesList->getDataPtr(), parent );
-     return array;
- }
-diff --git a/bibcxx/DataFields/SimpleFieldOnCells.h b/bibcxx/DataFields/SimpleFieldOnCells.h
-index 0356188406..a5c210f373 100644
---- a/bibcxx/DataFields/SimpleFieldOnCells.h
-+++ b/bibcxx/DataFields/SimpleFieldOnCells.h
-@@ -562,7 +562,9 @@ class SimpleFieldOnCells : public DataField {
-         PyObject *values = PyArray_SimpleNewFromData( 2, dims, npy_type< ValueType >::value,
-                                                       _values->getDataPtr() );
-         PyObject *mask = PyArray_SimpleNewFromData( 2, dims, NPY_BOOL, _allocated->getDataPtr() );
--        PyObject *size = PyArray_SimpleNewFromData( 1, dim1, NPY_LONG, _size->getDataPtr() );
-+        // Use NPY_INT64 (not NPY_LONG) to match JeveuxVectorLong's ASTERINTEGER (int64_t).
-+        // NPY_LONG is only 32-bit on Windows LLP64, causing data corruption.
-+        PyObject *size = PyArray_SimpleNewFromData( 1, dim1, NPY_INT64, _size->getDataPtr() );
-         AS_ASSERT( values != NULL );
-         AS_ASSERT( mask != NULL );
-         AS_ASSERT( size != NULL );
 diff --git a/bibcxx/MemoryManager/NumpyAccess.h b/bibcxx/MemoryManager/NumpyAccess.h
 index 22a89aff4e..39900b736e 100644
 --- a/bibcxx/MemoryManager/NumpyAccess.h
@@ -975,25 +945,6 @@ index e2d23cf473..a3a90acbb2 100644
  !
          mpi = .false.
          if (present(parallel)) mpi = parallel
-diff --git a/bibfor/elements/dis_choc_frot_syme.F90 b/bibfor/elements/dis_choc_frot_syme.F90
-index 88f647152a..18c7e14189 100644
---- a/bibfor/elements/dis_choc_frot_syme.F90
-+++ b/bibfor/elements/dis_choc_frot_syme.F90
-@@ -266,10 +266,12 @@ subroutine dis_choc_frot_syme(DD, icodma, ulp, xg, klv, &
-                     ! Force dans le repère local
-                     if (DD%ndim .eq. 3) then
-                         call utpsgl(DD%nno, DD%nc, DD%pgl, kgv, klv)
--                        call utpvgl(DD%nno, DD%nc, DD%pgl, forceglob, force)
-+                        ! one 3-component vector (forceglob(3) -> force(3)), as for
-+                        ! depxyz above: (nno, nc) wrote nno*nc values past force(3)
-+                        call utpvgl(1, 3, DD%pgl, forceglob, force)
-                     else
-                         call ut2mgl(DD%nno, DD%nc, DD%pgl, kgv, klv)
--                        call ut2vgl(DD%nno, DD%nc, DD%pgl, forceglob, force)
-+                        call ut2vgl(1, 2, DD%pgl, forceglob, force)
-                     end if
-                 end if
-             else
 diff --git a/bibfor/fracture/cgComputeGtheta.F90 b/bibfor/fracture/cgComputeGtheta.F90
 index dcdc317ae6..f3a7e8e905 100644
 --- a/bibfor/fracture/cgComputeGtheta.F90
@@ -1272,26 +1223,6 @@ index f45c22a97d..ca5e8ba5ad 100644
  #endif
          if (present(blas_max)) then
              if (blas_max .eq. 1) then
-diff --git a/bibfor/te/te0146.F90 b/bibfor/te/te0146.F90
-index 7e9d0544e2..6e72352a9b 100644
---- a/bibfor/te/te0146.F90
-+++ b/bibfor/te/te0146.F90
-@@ -535,11 +535,13 @@ subroutine te0146(option, nomte)
-                         call utmess('A', 'CALCULEL7_38')
-                     end if
- 
--                elseif ((N .gt. 0.d0) .and. (abs(M/N) .lt. ht/6.d0)) then
-+                ! |M/N| < ht/6 written without dividing: Fortran does not
-+                ! short-circuit .and., so M/N may be evaluated with N = 0
-+                elseif ((N .gt. 0.d0) .and. (abs(M) .lt. N*ht/6.d0)) then
-                     ! Full compression
-                     Asmininf = 0.d0
-                     Asminsup = 0.d0
--                elseif ((N .lt. 0.d0) .and. (abs(-M/N) .lt. ht/6.d0)) then
-+                elseif ((N .lt. 0.d0) .and. (abs(M) .lt. -N*ht/6.d0)) then
-                     ! Full tension
- 
-                     Act = b*ht
 diff --git a/bibfor/te/te0363.F90 b/bibfor/te/te0363.F90
 index 7bff38e4de..f0f5b6bb6b 100644
 --- a/bibfor/te/te0363.F90
@@ -4099,11 +4030,9 @@ index afa466c063..a79bb7cdbb 100644
  
  } /* End of @ComputeFinalStress */
  
-diff --git a/mfront/wscript b/mfront/wscript
-index 7d9b9f064f..61a711f47a 100644
 --- a/mfront/wscript
 +++ b/mfront/wscript
-@@ -19,6 +19,7 @@
+@@ -18,6 +18,7 @@
  
  import os
  import os.path as osp
@@ -4111,7 +4040,7 @@ index 7d9b9f064f..61a711f47a 100644
  import re
  import shutil
  from functools import partial
-@@ -99,6 +100,11 @@ def check_mgis(self):
+@@ -98,6 +99,11 @@
      opts = self.options
      if opts.enable_mfront is False:
          raise Errors.ConfigurationError("MGIS disabled")
@@ -4123,7 +4052,7 @@ index 7d9b9f064f..61a711f47a 100644
      # for MGIS
      self.check_mgis_headers()
      self.check_mgis_api_version(1)
-@@ -131,7 +137,8 @@ def check_mfront(self):
+@@ -130,7 +136,8 @@
      if tfelhome:
          paths.insert(0, osp.join(tfelhome[0], "bin"))
      self.env.TFELHOME = tfelhome
@@ -4133,7 +4062,7 @@ index 7d9b9f064f..61a711f47a 100644
      # export TFELHOME for future checkings
      os.environ["TFELHOME"] = tfelhome[0]
      # takes TFELVERS from env (wafcfg) or environment
-@@ -171,12 +178,15 @@ def check_mfront(self):
+@@ -170,12 +177,15 @@
          self.safe_remove("CFLAGS_MFRONT", flag)
          self.safe_remove("CXXFLAGS_MFRONT", flag)
          # these options are not relevant for C
@@ -4152,15 +4081,15 @@ index 7d9b9f064f..61a711f47a 100644
      self.check_mfront_obsolete_source()
  
  
-@@ -188,6 +198,7 @@ def check_mfront_version(self, minver=None):
+@@ -187,6 +197,7 @@
      assert isinstance(minver, tuple)
      cmd = self.env.MFRONT + ["--version"]
      res = self.cmd_and_log(cmd)
 +
      mfrver = "0.0.0"
-     regexp = re.compile(r"version *: *([0-9]+\.[0-9]+\..*) *", re.I | re.M)
+     regexp = re.compile(r"version *: *([0-9]+\.[0-9]+\..*) *", re.IGNORECASE | re.MULTILINE)
      mat = regexp.search(res.strip())
-@@ -259,7 +270,12 @@ def check_mfront_obsolete_source(self):
+@@ -256,7 +267,12 @@
      src = self.path.get_src().abspath()
      # clean obsolete behaviours (from a previous build)
      bld, mfront = osp.split(self.path.get_bld().abspath())
@@ -4174,17 +4103,15 @@ index 7d9b9f064f..61a711f47a 100644
      for variant in ("debug", "release"):
          build = osp.join(bld, variant, mfront)
          if osp.exists(build):
-@@ -329,8 +345,8 @@ class mfront2cxx(Task.Task):
+@@ -322,7 +338,7 @@
+             msg = f"The behaviour name is too long, max. 16 characters: '{name}'"
+             raise Errors.WafError(msg)
          wrkdir = wrknode.abspath()
-         cmd = "%s --interface=generic --search-path=%s %s" % (
-             self.env.MFRONT[0],
--            mfrdir.get_src().abspath(),
--            self.inputs[0].abspath(),
-+            pathlib.Path(mfrdir.get_src().abspath()).as_posix(),
-+            pathlib.Path(self.inputs[0].abspath()).as_posix(),
-         )
+-        cmd = f"{self.env.MFRONT[0]} --interface=generic --search-path={mfrdir.get_src().abspath()} {self.inputs[0].abspath()}"
++        cmd = f"{self.env.MFRONT[0]} --interface=generic --search-path={pathlib.Path(mfrdir.get_src().abspath()).as_posix()} {pathlib.Path(self.inputs[0].abspath()).as_posix()}"
          if self.env.ASTER_PLATFORM_MSYS2:
              # Temporary workaround for MSYS2
+             cmd = cmd + " --debug"
 diff --git a/msvc/aster.def b/msvc/aster.def
 new file mode 100644
 index 0000000000..959972caa0
@@ -7749,11 +7676,9 @@ index c898b5b03c..13b7b55f01 100644
          self.env["FCFLAGS_OPENMP"] = ["-qopenmp"]
          self.env["FCLINKFLAGS_OPENMP"] = ["-qopenmp"]
          self.env["CFLAGS_OPENMP"] = self.env["FCFLAGS_OPENMP"]
-diff --git a/waftools/python_cfg.py b/waftools/python_cfg.py
-index d33ca927be..ec755a2111 100644
 --- a/waftools/python_cfg.py
 +++ b/waftools/python_cfg.py
-@@ -18,6 +18,7 @@
+@@ -17,6 +17,7 @@
  # --------------------------------------------------------------------
  
  import os
@@ -7761,9 +7686,9 @@ index d33ca927be..ec755a2111 100644
  from pathlib import PureWindowsPath
  from subprocess import PIPE, Popen
  
-@@ -41,7 +42,12 @@ def check_python(self):
+@@ -40,7 +41,12 @@
      self.load("python")
-     self.check_python_version((3, 7, 0))
+     self.check_python_version((3, 11, 0))
      self.check_venv()
 -    self.check_python_headers()
 +    if self.env.ASTER_PLATFORM_MSVC64:
@@ -7775,7 +7700,7 @@ index d33ca927be..ec755a2111 100644
      if self.env.CC_IS_INTEL:
          self.env["LIB_PYEMBED"] = list(set(self.env["LIB_PYEMBED"]))
          # Best is to clear PYEMBED and PYEXT {c/cxx}flags
-@@ -90,6 +96,14 @@ def check_numpy_headers(self):
+@@ -89,6 +95,14 @@
      numpy_includes = self.cmd_and_log(cmd, shell=False).strip()
      self.end_msg(numpy_includes)
      self.start_msg("Checking for numpy arrayobject.h")
@@ -7790,7 +7715,7 @@ index d33ca927be..ec755a2111 100644
      # Bad path formating on msys2
      if self.is_defined("ASTER_PLATFORM_MINGW") and not self.is_defined("ASTER_PLATFORM_MSYS2"):
          incs = PureWindowsPath(numpy_includes)
-@@ -100,14 +114,24 @@ def check_numpy_headers(self):
+@@ -99,14 +113,24 @@
              if sub == "lib":
                  parts[i] = "Lib"
          numpy_includes = PureWindowsPath(*parts).as_posix()
@@ -7857,11 +7782,9 @@ index 6cfd504a6a..1fb48ecb52 100644
      except Errors.WafError as err:
          Logs.warn("stdout: %s" % err.stdout)
          Logs.warn("stderr: %s" % err.stderr)
-diff --git a/wscript b/wscript
-index b690b3cc4a..741d5f2c8c 100644
 --- a/wscript
 +++ b/wscript
-@@ -183,6 +183,12 @@ def options(self):
+@@ -189,6 +189,12 @@
          "(this is the default, useful for conda/rattler builds where files _"
          "should go directly to lib)",
      )
@@ -7874,7 +7797,7 @@ index b690b3cc4a..741d5f2c8c 100644
      group = self.add_option_group("code_aster options")
  
      self.load("parallel", tooldir="waftools")
-@@ -195,6 +201,8 @@ def options(self):
+@@ -201,6 +207,8 @@
      self.load("scotch", tooldir="waftools")
      self.load("petsc", tooldir="waftools")
      self.load("runtest", tooldir="waftools")
@@ -7883,7 +7806,7 @@ index b690b3cc4a..741d5f2c8c 100644
      self.recurse("libs")
      self.recurse("bibfor")
      self.recurse("code_aster")
-@@ -259,6 +267,15 @@ def all_components(self):
+@@ -265,6 +273,15 @@
  
  
  def configure(self):
@@ -7899,7 +7822,7 @@ index b690b3cc4a..741d5f2c8c 100644
      opts = self.options
      self.setenv("default")
      self.load("official_platforms", tooldir="waftools")
-@@ -271,6 +288,7 @@ def configure(self):
+@@ -277,6 +294,7 @@
      self.add_os_flags("CXXFLAGS")
      self.add_os_flags("FCFLAGS")
      self.add_os_flags("LINKFLAGS")
@@ -7907,21 +7830,21 @@ index b690b3cc4a..741d5f2c8c 100644
      self.add_os_flags("DEFINES")
      self.add_os_flags("WAFBUILD_ENV")
      self.add_os_flags("CFLAGS_ASTER_DEBUG")
-@@ -333,6 +351,13 @@ def configure(self):
+@@ -338,6 +356,13 @@
+     self.recurse("bibcxx")
      self.recurse("bibc")
      self.check_asan()
- 
++
 +    if is_msvc_platform:
 +        self.recurse("msvc")
 +        if self.options.msvc_entry:
 +            self.env["ASTER_WITH_MSVC64_ENTRY"] = True
 +        else:
 +            Logs.info("Configuring without MSVC entrypoints")
-+
+ 
      self.load("mathematics", tooldir="waftools")
      self.load("med_cfg", tooldir="waftools")
-     self.load("metis", tooldir="waftools")
-@@ -392,6 +417,10 @@ def build(self):
+@@ -398,6 +423,10 @@
      self.recurse("run_aster")
      self.recurse("bibcxx")
      self.recurse("bibc")
@@ -7932,7 +7855,7 @@ index b690b3cc4a..741d5f2c8c 100644
      self.recurse("mfront")
      self.recurse("i18n")
      self.recurse("catalo")
-@@ -554,23 +583,37 @@ def check_platform(self):
+@@ -560,22 +589,36 @@
      if os_name == "cygwin":
          os_name = "linux"
      elif os_name == "win32":
@@ -7943,20 +7866,15 @@ index b690b3cc4a..741d5f2c8c 100644
 +            os_name = "mingw32"
 +
      if "64" in self.env.DEST_CPU:
-         if os_name.endswith("32"):
-             os_name = os_name[:-2]
+         os_name = os_name.removesuffix("32")
          os_name += "64"
          self.define("ASTER_HAVE_64_BITS", 1)
      plt = "ASTER_PLATFORM_" + os_name.upper()
 -    if not os_name.startswith("mingw"):
--        self.define("ASTER_PLATFORM_POSIX", 1)
--        self.env.ASTER_PLATFORM_POSIX = True
--        self.undefine("ASTER_PLATFORM_MINGW")
--    else:
 +    if os_name.startswith("mingw"):
-         self.define("ASTER_PLATFORM_MINGW", 1)
-         self.env.ASTER_PLATFORM_MINGW = True
-         self.undefine("ASTER_PLATFORM_POSIX")
++        self.define("ASTER_PLATFORM_MINGW", 1)
++        self.env.ASTER_PLATFORM_MINGW = True
++        self.undefine("ASTER_PLATFORM_POSIX")
 +        self.undefine("ASTER_PLATFORM_MSVC64")
 +    elif os_name.startswith("msvc") and "ASTER_PLATFORM_MSVC64" in self.env.DEFINES:
 +        self.define("ASTER_PLATFORM_MSVC64", 1)
@@ -7967,9 +7885,13 @@ index b690b3cc4a..741d5f2c8c 100644
 +        self.undefine("ASTER_PLATFORM_POSIX")
 +        self.undefine("ASTER_PLATFORM_MINGW")
 +    else:
-+        self.define("ASTER_PLATFORM_POSIX", 1)
-+        self.env.ASTER_PLATFORM_POSIX = True
-+        self.undefine("ASTER_PLATFORM_MINGW")
+         self.define("ASTER_PLATFORM_POSIX", 1)
+         self.env.ASTER_PLATFORM_POSIX = True
+         self.undefine("ASTER_PLATFORM_MINGW")
+-    else:
+-        self.define("ASTER_PLATFORM_MINGW", 1)
+-        self.env.ASTER_PLATFORM_MINGW = True
+-        self.undefine("ASTER_PLATFORM_POSIX")
 +        self.undefine("ASTER_PLATFORM_MSVC64")
      self.env.ASTER_PLATFORM = plt
 -    if os.getenv("MSYSTEM"):
@@ -7977,7 +7899,7 @@ index b690b3cc4a..741d5f2c8c 100644
          ## Define and additional variable for MSYS2
          self.define("ASTER_PLATFORM_MSYS2", 1)
          self.env.ASTER_PLATFORM_MSYS2 = True
-@@ -585,9 +628,15 @@ def check_optimization_options(self):
+@@ -590,9 +633,15 @@
      self.setenv("debug", env=self.all_envs["default"])
      self.setenv("release", env=self.all_envs["default"])
      # these functions must switch between each environment
