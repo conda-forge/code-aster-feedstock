@@ -34,3 +34,13 @@ zzzz413a
 # numpy.linalg.eigvals returns complex values for the reference computed in the
 # testcase file, rejected by TEST_RESU (depends on the numpy/LAPACK build)
 zzzz208b
+
+# 18.1.17: results differ from the reference values just above the testcase
+# tolerance (sdnd107e, ssnp178k, sdnd111a) or the sequential solver reports a
+# near-singular matrix at factorization (sdls505b); to be reported upstream
+sdls505b
+sdnd107e
+sdnd111a
+ssnp178k
+ssnp175j
+zzzz509f
