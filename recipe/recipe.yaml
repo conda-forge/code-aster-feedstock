@@ -5,10 +5,10 @@ context:
   version: "18.2.1"
   sha256: a25cc584f941e0e2e60107b08ba8a439f71d6ae94052ec497159dd3f77b59323
   # Enter build number here
-  build: 0
+  build: 1
   # this is where the final build number is calculated depending on the matrix of python/mpi variants
   mpi_num: ${{ 100 if mpi == 'nompi' else 0 }}
-  build_num: 0
+  build_num: 1
   mpi_prefix: ${{ mpi or 'nompi' }}
   # code-aster-tests (noarch) is built, and the full testcase set used, only in the nompi job of the lowest python
   tests_python: ${{ python_min }}
