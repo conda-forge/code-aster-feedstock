@@ -2,8 +2,8 @@ schema_version: 1
 
 context:
   name: code-aster
-  version: "18.1.17"
-  sha256: 345529805c058e78ccdcb8b90bcd6ace27e8e4c57ae694b2164f688f7bfe0867
+  version: "18.1.19"
+  sha256: 68258a6723b6d0dc811ebdeca151102ad15a3bb2a38fdc73237a03f5109aeb58
   # Enter build number here
   build: 0
   # this is where the final build number is calculated depending on the matrix of python/mpi variants
