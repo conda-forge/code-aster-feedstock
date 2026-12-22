@@ -39,6 +39,8 @@ source:
       - patches/zzzz503t_partitioning.patch
       # MPI: a domain without virtual node stops the numbering or the assembly, depending on the partitioning (ssnp175p)
       - patches/contact_ligrel_without_virtual_node.patch
+      # MPI: wrong matrix if the partitioning cuts a coupling interface with mixed elements (ssnp175p)
+      - patches/contact_alias_numbering.patch
       # DYNA_VIBRA without CHAM_MATER uses an undefined name: random crashes of sdld106a on Windows
       - patches/dyna_vibra_uninitialized_material.patch
       # Windows: MSVC (clang-cl) + Intel ifx toolchain, .def exports and pybind11 proxy modules
