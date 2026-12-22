@@ -5,10 +5,10 @@ context:
   version: "18.2.1"
   sha256: a25cc584f941e0e2e60107b08ba8a439f71d6ae94052ec497159dd3f77b59323
   # Enter build number here
-  build: 1
+  build: 0
   # this is where the final build number is calculated depending on the matrix of python/mpi variants
   mpi_num: ${{ 100 if mpi == 'nompi' else 0 }}
-  build_num: 1
+  build_num: 0
   mpi_prefix: ${{ mpi or 'nompi' }}
   # code-aster-tests (noarch) is built, and the full testcase set used, only in the nompi job of the lowest python
   tests_python: ${{ python_min }}
@@ -31,6 +31,12 @@ source:
       # petsc4py >= 3.26 removed the Mat.getVecLeft/getVecRight/getVecs/PtAP aliases of
       # createVecLeft/createVecRight/createVecs/ptap (SNES and RASPEN solvers, MatrixScaler, testcases)
       - patches/petsc4py_3_26_compat.patch
+      # 18.2.1+ writes MED 4.2 files, that HOMARD 11.12 cannot read: use MED 3.3 for its input files
+      - patches/homard_med_3_3.patch
+      # sequential build: PROJ_POINT / REST_HOMO_LOCAL fail with the replacement of mpi4py
+      - patches/sequential_allreduce.patch
+      # zzzz503t relies on the numbering of the domains, that changes with scotch 7.0.18
+      - patches/zzzz503t_partitioning.patch
       # Windows: MSVC (clang-cl) + Intel ifx toolchain, .def exports and pybind11 proxy modules
       - if: win
         then:
