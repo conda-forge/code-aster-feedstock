@@ -1,0 +1,54 @@
+Subject: mesh conversion to medcoupling: use the integer type of medcoupling
+
+medcoupling is built with 32-bit identifiers on Windows: DataArrayInt refuses the
+int64 arrays of the groups ("Input numpy array has not the type INT32!").
+---
+diff --git a/code_aster/MedUtils/MedConverter/mesh_converter.py b/code_aster/MedUtils/MedConverter/mesh_converter.py
+index 6376981..99a677e 100644
+--- a/code_aster/MedUtils/MedConverter/mesh_converter.py
++++ b/code_aster/MedUtils/MedConverter/mesh_converter.py
+@@ -87,6 +87,8 @@ def convertMesh2MedCoupling(as_mesh, spacedim_3d=False):
+     # -------------------------------------------------------------------------
+     # 1. COORDONNÉES NODALES ET TABLES DE CORRESPONDANCE
+     # -------------------------------------------------------------------------
++    # DataArrayInt only accepts arrays of the integer type medcoupling is built with
++    mc_int = np.int32 if medc.MEDCouplingSizeOfIDs() == 32 else np.int64
+     space_dim = 3 if spacedim_3d else as_mesh.getDimension()
+     mc_mesh = medc.MEDFileUMesh()
+ 
+@@ -199,7 +201,7 @@ def convertMesh2MedCoupling(as_mesh, spacedim_3d=False):
+ 
+         # Répartition du groupe sur chaque dimension concernée
+         for dim in np.unique(dims).tolist():
+-            group_da = medc.DataArrayInt(new_ids[dims == dim])
++            group_da = medc.DataArrayInt(new_ids[dims == dim].astype(mc_int))
+             # Application de la permutation post-tri de MEDCoupling
+             group_da.transformWithIndArr(o2n_per_dim[dim])
+             group_da.setName(group_name)
+@@ -218,7 +220,7 @@ def convertMesh2MedCoupling(as_mesh, spacedim_3d=False):
+         if np.any(valid_mask):
+             # Décalage 1-based (Aster) vers 0-based (MEDCoupling)
+             # Ce passage fait une copie et casse le lien avec le maillage aster
+-            group_da = medc.DataArrayInt(raw_nodes[valid_mask] - 1)
++            group_da = medc.DataArrayInt((raw_nodes[valid_mask] - 1).astype(mc_int))
+             group_da.setName(group_name)
+             groups_nodes.append(group_da)
+ 
+@@ -244,7 +246,7 @@ def convertMesh2MedCoupling(as_mesh, spacedim_3d=False):
+                 f"expected {num_nodes}, got {len(glob_nodes_arr)}"
+             )
+ 
+-        mc_mesh.setGlobalNumFieldAtLevel(1, medc.DataArrayInt(glob_nodes_arr))
++        mc_mesh.setGlobalNumFieldAtLevel(1, medc.DataArrayInt(glob_nodes_arr.astype(mc_int)))
+ 
+         # 6.2. Extraction et validation des joints inter-domaines
+         rank = MPI.ASTER_COMM_WORLD.Get_rank()
+@@ -288,7 +290,7 @@ def convertMesh2MedCoupling(as_mesh, spacedim_3d=False):
+ 
+                     step = medc.MEDFileJointOneStep()
+                     step.pushCorrespondence(
+-                        medc.MEDFileJointCorrespondence(medc.DataArrayInt(corr_arr))
++                        medc.MEDFileJointCorrespondence(medc.DataArrayInt(corr_arr.astype(mc_int)))
+                     )
+                     joint.pushStep(step)
+ 

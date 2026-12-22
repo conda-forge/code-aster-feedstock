@@ -1,0 +1,22 @@
+Subject: MPI: numbering fails if a domain has no virtual node in a LIGREL_CP
+
+ParallelContactFEDescriptor only creates the .LOGL object of the LIGREL_CP
+(LIAISON_MASSIF, contact) if the domain uses nodes owned by another one.
+nudeeq reads it in any case and stops with <F> <JEVEUX_26>, while nueffe_lag2
+already checks the number of nodes. It depends on the partitioning: ssnp175p,
+run on 2 processes since 18.1.19, fails or not from one run to another.
+---
+diff --git a/bibfor/assembla/nudeeq.F90 b/bibfor/assembla/nudeeq.F90
+index f8b18fe..524e65a 100644
+--- a/bibfor/assembla/nudeeq.F90
++++ b/bibfor/assembla/nudeeq.F90
+@@ -155,7 +155,8 @@ subroutine nudeeq(mesh, nb_node_mesh, nb_node_subs, nume_ddl, nb_equa, &
+                 call jeveuo(nomli//'._TCO', "L", vk24=tco)
+                 lligrel_cp = (tco(1) .eq. 'LIGREL_CP')
+             end if
+-            if (lligrel_cp) then
++!           .LOGL does not exist if this domain has no virtual node
++            if (lligrel_cp .and. length_prno .gt. 0) then
+                 call asmpi_info(size=msize)
+                 if (msize > 1) then
+                     call jeveuo(nomli//'.LOGL', 'L', vi=p_logl)
