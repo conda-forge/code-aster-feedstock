@@ -693,9 +693,11 @@ index 22a89aff4e..39900b736e 100644
  };
  template <>
  struct npy_type< ASTERDOUBLE > {
+diff --git a/bibcxx/PythonBindings/NumpyInterface.cxx b/bibcxx/PythonBindings/NumpyInterface.cxx
+index bb65dd9..720ec15 100644
 --- a/bibcxx/PythonBindings/NumpyInterface.cxx
 +++ b/bibcxx/PythonBindings/NumpyInterface.cxx
-@@ -53,7 +53,7 @@
+@@ -55,7 +55,7 @@ jeveuxVectorToNumpy( const JeveuxVector< ValueType > &jvect ) {
          throw std::runtime_error( "Failed to get memory pointer" );
      }
  
@@ -704,7 +706,7 @@ index 22a89aff4e..39900b736e 100644
                       ownerCapsule( jvect ) );
      array.attr( "flags" ).attr( "writeable" ) = false;
      return array;
-@@ -79,7 +79,7 @@
+@@ -81,7 +81,7 @@ py::array_t< ValueType, py::array::c_style > jeveuxContiguousCollectionToNumpy(
          throw std::runtime_error( "Failed to get memory pointer" );
      }
  
@@ -713,7 +715,7 @@ index 22a89aff4e..39900b736e 100644
                       ownerCapsule( jcoll ) );
      array.attr( "flags" ).attr( "writeable" ) = false;
      return array;
-@@ -110,7 +110,7 @@
+@@ -112,7 +112,7 @@ jeveuxVectorToNumpy( const JeveuxCollectionObject< ValueType > &jcollobj, py::ha
          throw std::runtime_error( "Failed to get memory pointer" );
      }
  
@@ -722,7 +724,7 @@ index 22a89aff4e..39900b736e 100644
      array.attr( "flags" ).attr( "writeable" ) = false;
      return array;
  }
-@@ -123,7 +123,7 @@
+@@ -125,7 +125,7 @@ NpyArrayReal medVectorToNumpy( MedVectorPtr medvect ) {
          return NpyArrayReal( 0 );
      }
  
@@ -731,7 +733,7 @@ index 22a89aff4e..39900b736e 100644
                          medvect->getDataPtr(), ownerCapsule( medvect ) );
      array.attr( "flags" ).attr( "writeable" ) = false;
      return array;
-@@ -174,8 +174,8 @@
+@@ -214,8 +214,8 @@ NpyArrayReal coordinatesToNumpy( MeshCoordinatesFieldPtr coords ) {
      auto values = coords->getValues();
      int ncol = 3;
      auto nrow = values->size() / ncol;
@@ -742,50 +744,62 @@ index 22a89aff4e..39900b736e 100644
      NpyArrayReal array( shape, strides, values->getDataPtr(), ownerCapsule( values ) );
      return array;
  }
-@@ -187,11 +187,11 @@
+@@ -227,11 +227,11 @@ py::tuple simpleFieldOnNodesToNumpy( std::shared_ptr< SimpleFieldOnNodes< ValueT
      auto values = field->getValues();
      auto bools = field->getLogicalValues();
      auto size = values->size();
 -    auto ncol = (ssize_t)field->getNumberOfComponents();
-+    auto ncol = (py::ssize_t)field->getNumberOfComponents();
-     auto nrow = size / ncol;
+-    auto nrow = ncol > 0 ? (ssize_t)size / ncol : 0;
 -    std::vector< ssize_t > shape = { nrow, ncol };
 -    std::vector< ssize_t > strides = { ncol * (ssize_t)sizeof( ValueType ), sizeof( ValueType ) };
 -    std::vector< ssize_t > strides_mask = { ncol * (ssize_t)sizeof( bool ), sizeof( bool ) };
++    auto ncol = (py::ssize_t)field->getNumberOfComponents();
++    auto nrow = ncol > 0 ? (py::ssize_t)size / ncol : 0;
 +    std::vector< py::ssize_t > shape = { nrow, ncol };
 +    std::vector< py::ssize_t > strides = { ncol * (py::ssize_t)sizeof( ValueType ), sizeof( ValueType ) };
 +    std::vector< py::ssize_t > strides_mask = { ncol * (py::ssize_t)sizeof( bool ), sizeof( bool ) };
  
      py::array_t< ValueType > array_values( shape, strides, values->getDataPtr(),
                                             ownerCapsule( values ) );
-@@ -210,17 +210,17 @@
+@@ -250,16 +250,16 @@ py::tuple simpleFieldOnCellsToNumpy( std::shared_ptr< SimpleFieldOnCells< ValueT
      auto bools = field->getLogicalValues();
      auto size = values->size();
-     auto modes = field->getTypeAndLocatedComponentIds();
+     auto types = field->getElementTypeIds();
 -    auto ncol = (ssize_t)field->getNumberOfComponents();
-+    auto ncol = (py::ssize_t)field->getNumberOfComponents();
-     auto nrow = size / ncol;
--    auto nbma = (ssize_t)( modes->size() / 2 );
+-    auto nrow = ncol > 0 ? (ssize_t)size / ncol : 0;
+-    auto nbma = (ssize_t)types->size();
 -    std::vector< ssize_t > shape = { nrow, ncol };
 -    std::vector< ssize_t > strides = { ncol * (ssize_t)sizeof( ValueType ), sizeof( ValueType ) };
 -    std::vector< ssize_t > strides_mask = { ncol * (ssize_t)sizeof( bool ), sizeof( bool ) };
--
--    std::vector< ssize_t > shape_sizes = { sizes->size() };
--    std::vector< ssize_t > shape_modes = { nbma, 2 };
--    std::vector< ssize_t > strides_sizes = { sizeof( ASTERINTEGER ) };
--    std::vector< ssize_t > strides_modes = { 2 * (ssize_t)sizeof( ASTERINTEGER ),
-+    auto nbma = (py::ssize_t)( modes->size() / 2 );
++    auto ncol = (py::ssize_t)field->getNumberOfComponents();
++    auto nrow = ncol > 0 ? (py::ssize_t)size / ncol : 0;
++    auto nbma = (py::ssize_t)types->size();
 +    std::vector< py::ssize_t > shape = { nrow, ncol };
 +    std::vector< py::ssize_t > strides = { ncol * (py::ssize_t)sizeof( ValueType ), sizeof( ValueType ) };
 +    std::vector< py::ssize_t > strides_mask = { ncol * (py::ssize_t)sizeof( bool ), sizeof( bool ) };
-+
+ 
+-    std::vector< ssize_t > shape_sizes = { sizes->size() };
+-    std::vector< ssize_t > shape_types = { nbma };
+-    std::vector< ssize_t > strides_sizes = { sizeof( ASTERINTEGER ) };
 +    std::vector< py::ssize_t > shape_sizes = { sizes->size() };
-+    std::vector< py::ssize_t > shape_modes = { nbma, 2 };
++    std::vector< py::ssize_t > shape_types = { nbma };
 +    std::vector< py::ssize_t > strides_sizes = { sizeof( ASTERINTEGER ) };
-+    std::vector< py::ssize_t > strides_modes = { 2 * (py::ssize_t)sizeof( ASTERINTEGER ),
-                                              sizeof( ASTERINTEGER ) };
  
      py::array_t< ValueType > array_values( shape, strides, values->getDataPtr(),
+                                            ownerCapsule( values ) );
+@@ -305,10 +305,10 @@ py::tuple allocateDefinition( BaseMeshPtr &mesh, const int &dim, const ASTERINTE
+ 
+     // Vues modifiables (sans copie) sur les objets alloués : ils sont remplis depuis Python
+     // avant tout autre appel à JEVEUX
+-    NpyArrayReal coords( { static_cast< ssize_t >( nbNodes ), ssize_t( 3 ) },
++    NpyArrayReal coords( { static_cast< py::ssize_t >( nbNodes ), py::ssize_t( 3 ) },
+                          { 3 * sizeof( ASTERDOUBLE ), sizeof( ASTERDOUBLE ) }, values->getDataPtr(),
+                          ownerCapsule( values ) );
+-    NpyArrayLong connect( { static_cast< ssize_t >( totalSize ) }, { sizeof( ASTERINTEGER ) },
++    NpyArrayLong connect( { static_cast< py::ssize_t >( totalSize ) }, { sizeof( ASTERINTEGER ) },
+                           connectivity->getDataPtr(), ownerCapsule( connectivity ) );
+     return py::make_tuple( coords, connect );
+ }
 diff --git a/bibcxx/wscript b/bibcxx/wscript
 index 651196d1ba..a5ec820b2e 100644
 --- a/bibcxx/wscript
@@ -1014,19 +1028,18 @@ index a44e049c37..05fe96c171 100644
          if (self%mat%ad) then
              alpha_n = 1.d0
 diff --git a/bibfor/echange/as_med_module.F90 b/bibfor/echange/as_med_module.F90
-index e2d23cf473..a3a90acbb2 100644
+index 067dc13..cbe7d0d 100644
 --- a/bibfor/echange/as_med_module.F90
 +++ b/bibfor/echange/as_med_module.F90
-@@ -66,9 +66,20 @@ contains
-         integer(kind=8) :: mode, nbret, vers(3), comm_w
+@@ -60,8 +60,19 @@ contains
+         integer(kind=8) :: nbret, vers(3), vlib(3), comm_w
          aster_logical :: mpi
          mpi_int :: world
 +!
 +        integer :: funit_tmp
 +        logical :: fopen_tmp
  !
-         mode = acces
-         vers = bkwd_vers
+         vers = dflt_vers
 +!
 +!       On Windows, the Fortran runtime holds exclusive file locks.
 +!       If the file is already connected to a Fortran unit, close it
@@ -1061,10 +1074,10 @@ index dcdc317ae6..f3a7e8e905 100644
  !       Creation d'un champ simple par elements
          call cescre('V', chscpl, 'ELEM', cgStudy%mesh, 'NEUT_I', &
 diff --git a/bibfor/hho/HHO_inertia_module.F90 b/bibfor/hho/HHO_inertia_module.F90
-index 2dd7c68953..e1e386c95e 100644
+index 2d68522..cf0b24b 100644
 --- a/bibfor/hho/HHO_inertia_module.F90
 +++ b/bibfor/hho/HHO_inertia_module.F90
-@@ -29,6 +29,7 @@ module HHO_inertia_module
+@@ -28,6 +28,7 @@ module HHO_inertia_module
      private
  #include "asterf_types.h"
  #include "asterf_debug.h"
@@ -1072,7 +1085,7 @@ index 2dd7c68953..e1e386c95e 100644
  #include "asterfort/assert.h"
  #include "asterfort/HHO_size_module.h"
  #include "blas/dsyev.h"
-@@ -92,8 +93,11 @@ contains
+@@ -179,8 +180,11 @@ contains
          b_n = to_blas_int(hhoCell%ndim)
          b_lda = to_blas_int(3)
          b_lwork = to_blas_int(50)
@@ -1083,11 +1096,11 @@ index 2dd7c68953..e1e386c95e 100644
 +        call matfpe(1)
          ASSERT(info == 0)
  !
-         do idim = 1, hhoCell%ndim
-@@ -152,8 +156,10 @@ contains
- 
+ ! ----- Make the axes independent of rounding noise (degenerate eigenvalues, sign)
+@@ -237,8 +241,10 @@ contains
+             end do
  !
- ! ----- Compute eigenvector
+ ! ----- Compute eigenvectors
 +            call matfpe(-1)
              call dsyev('V', 'U', b_n, axes_3d, b_lda, &
                         evalues, work, b_lwork, info)
@@ -2185,21 +2198,6 @@ index f6bada3336..3f894a6852 100644
      field_profile.setName(profile_name)
  
      if len(restricted_cells) == medmesh.getNumberOfCells():
-diff --git a/code_aster/Solvers/Main/time_stepper.py b/code_aster/Solvers/Main/time_stepper.py
-index 54a6a0e0c2..52bdf1011a 100644
---- a/code_aster/Solvers/Main/time_stepper.py
-+++ b/code_aster/Solvers/Main/time_stepper.py
-@@ -168,7 +168,9 @@ class TimeStepper(Observer, EventSource):
-         if self._initStep is not None:
-             first = self.getCurrent()
-             dt0 = first - time
--            if self._initStep < dt0:
-+            # compare using epsilon: when first - time is PAS_INIT up to rounding,
-+            # a strict comparison inserted a step equal to 'first' (null increment)
-+            if self.cmp(time + self._initStep, first) < 0:
-                 logger.info(MessageLog.GetText("I", "DISCRETISATION3_87", valr=self._initStep))
-                 self._insert(0, time + self._initStep)
-             else:
 diff --git a/code_aster/aster_pkginfo.pytmpl b/code_aster/aster_pkginfo.pytmpl
 index d0c6e19563..6e274a903b 100644
 --- a/code_aster/aster_pkginfo.pytmpl
