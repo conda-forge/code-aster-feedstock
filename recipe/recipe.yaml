@@ -37,7 +37,7 @@ source:
       - patches/sequential_allreduce.patch
       # zzzz503t relies on the numbering of the domains, that changes with scotch 7.0.18
       - patches/zzzz503t_partitioning.patch
-      # MPI: a domain without virtual node stops in the numbering, depending on the partitioning (ssnp175p)
+      # MPI: a domain without virtual node stops the numbering or the assembly, depending on the partitioning (ssnp175p)
       - patches/contact_ligrel_without_virtual_node.patch
       # DYNA_VIBRA without CHAM_MATER uses an undefined name: random crashes of sdld106a on Windows
       - patches/dyna_vibra_uninitialized_material.patch
@@ -49,7 +49,7 @@ source:
           - patches/windows_catalo_no_sh.patch
           # 18.2.1+: symbol declared PUBLIC twice, refused by ifx
           - patches/windows_duplicate_public.patch
-          # medcoupling has 32-bit identifiers on Windows (CALC_MATE_HOMO, REST_HOMO_LOCAL)
+          # medcoupling has 32-bit identifiers on Windows (conversion of meshes from/to medcoupling)
           - patches/windows_medcoupling_int32.patch
   # code_aster prerequisites sources (only homard is built from it); 18.0.2+ requires version 20251026
   # https://gitlab.com/codeaster-opensource-documentation/opensource-installation-development/-/blob/main/devel/changelog.md

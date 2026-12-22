@@ -1,7 +1,10 @@
-Subject: mesh conversion to medcoupling: use the integer type of medcoupling
+Subject: conversion from/to medcoupling: support 32-bit identifiers
 
-medcoupling is built with 32-bit identifiers on Windows: DataArrayInt refuses the
-int64 arrays of the groups ("Input numpy array has not the type INT32!").
+medcoupling is built with 32-bit identifiers on Windows:
+- DataArrayInt refuses the int64 arrays of the groups ("Input numpy array has not
+  the type INT32!");
+- np.take(int32 array, out=int64 array) is refused by numpy 2.4 ("Cannot cast array
+  data from dtype('int64') to dtype('int32') according to the rule 'safe'").
 ---
 diff --git a/code_aster/MedUtils/MedConverter/mesh_converter.py b/code_aster/MedUtils/MedConverter/mesh_converter.py
 index 6376981..99a677e 100644
@@ -52,3 +55,16 @@ index 6376981..99a677e 100644
                      )
                      joint.pushStep(step)
  
+diff --git a/code_aster/ObjectsExt/medctoaster.py b/code_aster/ObjectsExt/medctoaster.py
+index 1fdbc8e..0ac8744 100644
+--- a/code_aster/ObjectsExt/medctoaster.py
++++ b/code_aster/ObjectsExt/medctoaster.py
+@@ -354,6 +354,8 @@ class MEDCouplingMeshHelper:
+             out = connect[ipos : ipos + conn.size].reshape(nbc, nbno)
+             # renumérotation des noeuds de chaque maille, écrite directement dans le
+             # maillage ("clip" évite une copie intermédiaire), puis passage en base 1
++            # numpy < 2.5 refuse out= si medcoupling utilise des entiers 32 bits
++            conn = conn.astype(out.dtype, copy=False)
+             np.take(conn, med_to_aster_conn[med_type], axis=1, out=out, mode="clip")
+             out += 1
+             ipos += conn.size
