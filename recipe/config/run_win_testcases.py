@@ -131,6 +131,13 @@ def print_failure_diagnostics(resutest):
                     shown += 21
                     if shown >= 150:
                         break
+            # a crash leaves no message: show what was running before the abort
+            for i, l in enumerate(lines):
+                if "execution failed" in l:
+                    print(f"--- before the abort in {name}.mess:")
+                    for ctx in lines[max(0, i - 60) : i]:
+                        print(ctx.rstrip())
+                    break
             print(f"--- last lines of {name}.mess:")
             for l in lines[-40:]:
                 print(l.rstrip())
