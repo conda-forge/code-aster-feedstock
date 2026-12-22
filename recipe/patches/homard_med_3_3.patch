@@ -1,0 +1,67 @@
+Subject: MACR_ADAP_MAIL / MACR_INFO_MAIL: exchange MED 3.3.1 files with HOMARD
+
+Since 18.2.1, IMPR_RESU writes MED 4.2.0 files by default and older versions are
+refused. HOMARD 11.12 (prebuilt in codeaster-prerequisites 20251026, the latest
+public version) embeds its own MED library, older than 4.2, and stops with
+exit code 10 on these files.
+Accept 3.3.1 (the default up to 18.2.0) again, and use it only for the files read
+by HOMARD.
+---
+diff --git a/bibfor/echange/as_med_module.F90 b/bibfor/echange/as_med_module.F90
+index 6086aa3..067dc13 100644
+--- a/bibfor/echange/as_med_module.F90
++++ b/bibfor/echange/as_med_module.F90
+@@ -40,8 +40,8 @@ contains
+ !>  Open a med file in read, write or read+write mode.
+ !>  In write mode (creation of a new file) the version of the med format may be
+ !>  selected: "4.2.0" (default) or "5.x", not greater than the version of the med
+-!>  library. The versions 6.0 are excluded: MEDfieldValueWithProfileWr fails on some
+-!>  results. The version value is ignored in other opening modes.
++!>  library, or "3.3.1" for HOMARD (med < 4.2). The versions 6.0 are excluded: MEDfieldValue-
++!>  WithProfileWr fails on some results. The version value is ignored in other opening modes.
+ !
+ !>  @param[out]     fid     file identifier
+ !>  @param[in]      nom     filename
+@@ -82,7 +82,8 @@ contains
+                     end if
+                 end if
+                 call as_mlbnuv(vlib(1), vlib(2), vlib(3), cret)
+-                if (.not. ((vers(1) .eq. 4 .and. vers(2) .eq. 2) .or. vers(1) .eq. 5) .or. &
++                if (.not. ((vers(1) .eq. 3 .and. vers(2) .eq. 3) .or. &
++                           (vers(1) .eq. 4 .and. vers(2) .eq. 2) .or. vers(1) .eq. 5) .or. &
+                     100*vers(1)+vers(2) .gt. 100*vlib(1)+vlib(2)) then
+                     call utmess('F', 'MED_9', ni=3, vali=vers)
+                 end if
+diff --git a/code_aster/Cata/Commands/impr_resu.py b/code_aster/Cata/Commands/impr_resu.py
+index 991417f..2aae5cd 100644
+--- a/code_aster/Cata/Commands/impr_resu.py
++++ b/code_aster/Cata/Commands/impr_resu.py
+@@ -68,7 +68,7 @@ IMPR_RESU = PROC(
+             VERSION_MED=SIMP(
+                 statut="f",
+                 typ="TXM",
+-                into=("4.2.0", "5.0.0", "5.1.0"),
++                into=("3.3.1", "4.2.0", "5.0.0", "5.1.0"),
+                 defaut="4.2.0",
+                 fr=tr("Choix de la version du fichier MED"),
+             ),
+diff --git a/code_aster/MacroCommands/macr_adap_mail_ops.py b/code_aster/MacroCommands/macr_adap_mail_ops.py
+index 2c2497e..afe6d1d 100644
+--- a/code_aster/MacroCommands/macr_adap_mail_ops.py
++++ b/code_aster/MacroCommands/macr_adap_mail_ops.py
+@@ -1652,6 +1652,7 @@ def macr_adap_mail_ops(self, INFO, VERSION_HOMARD, LOGICIEL=None, MAILLAGE_FRONT
+                 IMPR_RESU(
+                     INFO=infocomm,
+                     FORMAT="MED",
++                    VERSION_MED="3.3.1",
+                     UNITE=unite_fichier_aster_vers_homard,
+                     PROC0="NON",
+                     **motscfa,
+@@ -1718,6 +1719,7 @@ def macr_adap_mail_ops(self, INFO, VERSION_HOMARD, LOGICIEL=None, MAILLAGE_FRONT
+             IMPR_RESU(
+                 INFO=infocomm,
+                 FORMAT="MED",
++                VERSION_MED="3.3.1",
+                 UNITE=unite_fichier_aster_vers_homard,
+                 PROC0="NON",
+                 **motscfa,

@@ -319,3 +319,68 @@ diff -ru a/code_aster/MedUtils/MedConverter/result_converter.py b/code_aster/Med
      check_pfs = all([i == 0 for i in nb_pfs])
      if not check_pfs:
          msg = "Profiles are not managed now !"
+diff --git a/astest/hplv108d.comm b/astest/hplv108d.comm
+index 2f2661b..72e2cb1 100644
+--- a/astest/hplv108d.comm
++++ b/astest/hplv108d.comm
+@@ -468,8 +468,8 @@ if HAS_MATPLOTLIB and os.getenv("DISPLAY"):
+ # Le correcteur est la réponse à un effort tranchant unitaire : l'intégrale dans l'épaisseur de
+ # la contrainte de cisaillement vaut -1 (convention de signe du chargement, profil relevé sur
+ # la demi-épaisseur)
+-eff_31 = 2 * np.trapz(evol_corr_meca31_ct_sixz_dx, evol_coor_z)
+-eff_23 = 2 * np.trapz(evol_corr_meca23_ct_siyz_dx, evol_coor_z)
++eff_31 = 2 * np.trapezoid(evol_corr_meca31_ct_sixz_dx, evol_coor_z)
++eff_23 = 2 * np.trapezoid(evol_corr_meca23_ct_siyz_dx, evol_coor_z)
+ 
+ # Efforts tranchants calculés
+ eff_31_calc = -0.9999748867253969
+diff --git a/astest/hplv108e.comm b/astest/hplv108e.comm
+index 36abe6c..5304f45 100644
+--- a/astest/hplv108e.comm
++++ b/astest/hplv108e.comm
+@@ -313,9 +313,9 @@ Q11_z = E_z / (1 - nu**2)
+ Q66_z = E_z / (2 * (1 + nu))
+ D_flex = np.array(
+     [
+-        [np.trapz(Q11_z * z**2, z), np.trapz(nu * Q11_z * z**2, z), 0.0],
+-        [np.trapz(nu * Q11_z * z**2, z), np.trapz(Q11_z * z**2, z), 0.0],
+-        [0.0, 0.0, np.trapz(Q66_z * z**2, z)],
++        [np.trapezoid(Q11_z * z**2, z), np.trapezoid(nu * Q11_z * z**2, z), 0.0],
++        [np.trapezoid(nu * Q11_z * z**2, z), np.trapezoid(Q11_z * z**2, z), 0.0],
++        [0.0, 0.0, np.trapezoid(Q66_z * z**2, z)],
+     ]
+ )
+ d_flex = np.linalg.inv(D_flex)
+@@ -324,7 +324,7 @@ f_z = (
+     + 1 / 3 * Q66_z * d_flex[2, 2] * z
+ )
+ tau_z = -np.concatenate([[0.0], np.cumsum(0.5 * (f_z[1:] + f_z[:-1]) * np.diff(z))])
+-cisa_refe = 1 / np.trapz(tau_z**2 / Q66_z, z)
++cisa_refe = 1 / np.trapezoid(tau_z**2 / Q66_z, z)
+ test_refe_dim["PLAQUE_CT"][f"{temp_test:.1f}"]["CISA_L"] = cisa_refe
+ test_refe_dim["PLAQUE_CT"][f"{temp_test:.1f}"]["CISA_T"] = cisa_refe
+ 
+@@ -530,8 +530,8 @@ evol_ct_corr_meca23_ct_siyz_dx = np.array(TABL_EVOL_CT_CORR_MECA23_CT_SIG.getVal
+ # Le correcteur est la réponse à un effort tranchant unitaire : l'intégrale dans l'épaisseur de
+ # la contrainte de cisaillement vaut -1 (convention de signe du chargement, profil relevé sur
+ # la demi-épaisseur)
+-eff_31 = 2 * np.trapz(evol_ct_corr_meca31_ct_sixz_dx, evol_coor_z)
+-eff_23 = 2 * np.trapz(evol_ct_corr_meca23_ct_siyz_dx, evol_coor_z)
++eff_31 = 2 * np.trapezoid(evol_ct_corr_meca31_ct_sixz_dx, evol_coor_z)
++eff_23 = 2 * np.trapezoid(evol_ct_corr_meca23_ct_siyz_dx, evol_coor_z)
+ 
+ # Efforts tranchants calculés
+ eff_31_calc = -0.9999673000298753
+diff --git a/astest/ssnv273a.comm b/astest/ssnv273a.comm
+index 43a21e6..fe609e7 100644
+--- a/astest/ssnv273a.comm
++++ b/astest/ssnv273a.comm
+@@ -102,7 +102,7 @@ eps_max = eps_c * h_max
+ Npts = 1001  # nombre de points pour le calcul de l'intégrale
+ spl_b = np.linspace(0, b_cib, Npts)
+ spl_f = h_max**2 / (h_max**2 - H(spl_b) ** 2)
+-t_cib = np.trapz(y=spl_f, x=spl_b) * tauv
++t_cib = np.trapezoid(y=spl_f, x=spl_b) * tauv
+ 
+ 
+ # raideurs cible et min

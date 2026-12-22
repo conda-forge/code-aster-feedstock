@@ -2,8 +2,8 @@ schema_version: 1
 
 context:
   name: code-aster
-  version: "18.1.17"
-  sha256: 345529805c058e78ccdcb8b90bcd6ace27e8e4c57ae694b2164f688f7bfe0867
+  version: "18.2.1"
+  sha256: a25cc584f941e0e2e60107b08ba8a439f71d6ae94052ec497159dd3f77b59323
   # Enter build number here
   build: 0
   # this is where the final build number is calculated depending on the matrix of python/mpi variants
@@ -31,12 +31,28 @@ source:
       # petsc4py >= 3.26 removed the Mat.getVecLeft/getVecRight/getVecs/PtAP aliases of
       # createVecLeft/createVecRight/createVecs/ptap (SNES and RASPEN solvers, MatrixScaler, testcases)
       - patches/petsc4py_3_26_compat.patch
+      # 18.2.1+ writes MED 4.2 files, that HOMARD 11.12 cannot read: use MED 3.3 for its input files
+      - patches/homard_med_3_3.patch
+      # sequential build: PROJ_POINT / REST_HOMO_LOCAL fail with the replacement of mpi4py
+      - patches/sequential_allreduce.patch
+      # zzzz503t relies on the numbering of the domains, that changes with scotch 7.0.18
+      - patches/zzzz503t_partitioning.patch
+      # MPI: a domain without virtual node stops the numbering or the assembly, depending on the partitioning (ssnp175p)
+      - patches/contact_ligrel_without_virtual_node.patch
+      # MPI: wrong matrix if the partitioning cuts a coupling interface with mixed elements (ssnp175p)
+      - patches/contact_alias_numbering.patch
+      # DYNA_VIBRA without CHAM_MATER uses an undefined name: random crashes of sdld106a on Windows
+      - patches/dyna_vibra_uninitialized_material.patch
       # Windows: MSVC (clang-cl) + Intel ifx toolchain, .def exports and pybind11 proxy modules
       - if: win
         then:
           - patches/windows_msvc_ifx.patch
           # 18.1.9+: catalo/wscript expands LD_PRELOAD with 'sh -c'
           - patches/windows_catalo_no_sh.patch
+          # 18.2.1+: symbol declared PUBLIC twice, refused by ifx
+          - patches/windows_duplicate_public.patch
+          # medcoupling has 32-bit identifiers on Windows (conversion of meshes from/to medcoupling)
+          - patches/windows_medcoupling_int32.patch
   # code_aster prerequisites sources (only homard is built from it); 18.0.2+ requires version 20251026
   # https://gitlab.com/codeaster-opensource-documentation/opensource-installation-development/-/blob/main/devel/changelog.md
   - if: unix

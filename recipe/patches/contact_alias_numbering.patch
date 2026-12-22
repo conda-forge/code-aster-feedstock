@@ -1,0 +1,86 @@
+Subject: MPI: wrong global numbering of the virtual nodes of a LIGREL_CP
+
+A virtual node of a LIGREL_CP (LIAISON_MASSIF, contact) is an alias of a physical
+node owned by another domain. Its global numbers were filled for all the dofs of
+the physical node, but it only has the components of the coupling elements (DX, DY
+and not PRES, GONF with D_PLAN_INCO_UPG): the numbers of the following dofs were
+overwritten and the matrix was wrongly assembled.
+
+If the partitioning cuts the interface, ssnp175p then does not converge
+(<MECANONLINE9_7>) and MECA_STATIQUE silently gives a wrong result (maximum
+displacement: 26.4 instead of 10.8).
+
+Send the encoded components of the physical node instead of its number of dofs, and
+number the dofs of the virtual node by component, as lcp_update_alias_values does.
+---
+diff --git a/bibfor/utilitai/global_numbering_communicate.F90 b/bibfor/utilitai/global_numbering_communicate.F90
+index b7ac686..4f52fff 100644
+--- a/bibfor/utilitai/global_numbering_communicate.F90
++++ b/bibfor/utilitai/global_numbering_communicate.F90
+@@ -31,6 +31,7 @@ subroutine global_numbering_communicate(nume_equa)
+ #include "asterfort/assert.h"
+ #include "asterfort/create_graph_comm.h"
+ #include "asterfort/dismoi.h"
++#include "asterfort/exisdg.h"
+ #include "asterfort/infniv.h"
+ #include "asterfort/isdeco.h"
+ #include "asterfort/isParallelMesh.h"
+@@ -396,14 +397,17 @@ subroutine global_numbering_communicate(nume_equa)
+                     if (lligrel_cp) then
+                         call jeveuo(nojoie, 'L', jjoine)
+                         call jelira(nojoie, 'LONMAX', nbnoee, k8bid)
+-                        call wkvect('&&CRNUGL.NUM_DDL_GLOB_E', 'V V I', 2*nbnoee, jnujoi1)
++!                       first global dof and encoded components of each node
++                        call wkvect('&&CRNUGL.NUM_DDL_GLOB_E', 'V V I', (nec+1)*nbnoee, jnujoi1)
+                         do jaux = 1, nbnoee
+                             numnoe = zi(jjoine+jaux-1)
+                             nddll = zzprno(1, numnoe, 1)
+-                            zi(jnujoi1+2*(jaux-1)) = v_nugll(nddll)
+-                            zi(jnujoi1+2*(jaux-1)+1) = zzprno(1, numnoe, 2)
++                            zi(jnujoi1+(nec+1)*(jaux-1)) = v_nugll(nddll)
++                            do iec = 1, nec
++                                zi(jnujoi1+(nec+1)*(jaux-1)+iec) = zzprno(1, numnoe, 2+iec)
++                            end do
+                         end do
+-                        n4e = to_mpi_int(2*nbnoee)
++                        n4e = to_mpi_int((nec+1)*nbnoee)
+                     else
+                         call jeveuo(nojoie, 'L', jjoine)
+                         call jelira(nojoie, 'LONMAX', nbnoee, k8bid)
+@@ -424,8 +428,8 @@ subroutine global_numbering_communicate(nume_equa)
+                     call jeveuo(nojoir, 'L', jjoinr)
+                     call jelira(nojoir, 'LONMAX', nbnoer, k8bid)
+                     if (lligrel_cp) then
+-                        call wkvect('&&CRNUGL.NUM_DDL_GLOB_R', 'V V I', 2*nbnoer, jnujoi2)
+-                        n4r = to_mpi_int(2*nbnoer)
++                        call wkvect('&&CRNUGL.NUM_DDL_GLOB_R', 'V V I', (nec+1)*nbnoer, jnujoi2)
++                        n4r = to_mpi_int((nec+1)*nbnoer)
+                     else
+                         call wkvect('&&CRNUGL.NUM_DDL_GLOB_R', 'V V I', nbnoer, jnujoi2)
+                         n4r = to_mpi_int(nbnoer)
+@@ -451,12 +455,21 @@ subroutine global_numbering_communicate(nume_equa)
+                     if (lligrel_cp) then
+                         do jaux = 1, nbnoer
+                             numnoe = -zi(jjoinr+jaux-1)
+-                            nbddl = zi(jnujoi2+2*(jaux-1)+1)
++!                           the virtual node may have fewer components than the physical one
++!                           (mixed elements): only number its own dofs, by component
+                             nddll = zzprno(ili2, numnoe, 1)
+-                            do iddl = 0, nbddl-1
+-                                v_nugll(nddll+iddl) = zi(jnujoi2+2*(jaux-1))+iddl
+-                                v_posdd(nddll+iddl) = numpro
++                            nbddl = 0
++                            iddl = 0
++                            do icmp = 1, 30*nec
++                                if (.not. exisdg(zi(jnujoi2+(nec+1)*(jaux-1)+1), icmp)) cycle
++                                if (exisdg(zzprno(ili2, numnoe, 3), icmp)) then
++                                    v_nugll(nddll+nbddl) = zi(jnujoi2+(nec+1)*(jaux-1))+iddl
++                                    v_posdd(nddll+nbddl) = numpro
++                                    nbddl = nbddl+1
++                                end if
++                                iddl = iddl+1
+                             end do
++                            ASSERT(nbddl .eq. zzprno(ili2, numnoe, 2))
+                         end do
+                     else
+                         do jaux = 1, nbnoer

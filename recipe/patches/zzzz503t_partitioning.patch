@@ -1,0 +1,26 @@
+Subject: zzzz503t: do not depend on the numbering of the domains
+
+The testcase checks two values at hard-coded (domain, local node) indexes, that
+change with scotch 7.0.18. Look for the same values over all the domains.
+---
+diff --git a/astest/zzzz503t.py b/astest/zzzz503t.py
+index c1c47a8..342625a 100644
+--- a/astest/zzzz503t.py
++++ b/astest/zzzz503t.py
+@@ -86,9 +86,12 @@ with SharedTmpdir("zzzz503t_") as tmpdir:
+ 
+ myFieldOnNodes = resu.getField("DEPL", 1)
+ sfon = myFieldOnNodes.toSimpleFieldOnNodes()
+-if rank == 0:
+-    test.assertAlmostEqual(sfon[2, 0], 0.05555538259520208)
+-elif rank == 1:
+-    test.assertAlmostEqual(sfon[6, 0], 0.6666666627174732)
++# the domain and the local index of a node depend on the partitioning (scotch version):
++# look for the reference values over all the domains
++values, mask = sfon.getValues()
++dx = [value for value, exists in zip(values[:, 0], mask[:, 0]) if exists]
++for refe in (0.05555538259520208, 0.6666666627174732):
++    diff = min([abs(value - refe) for value in dx], default=1.0)
++    test.assertAlmostEqual(MPI.ASTER_COMM_WORLD.allreduce(diff, MPI.MIN), 0.0)
+ 
+ FIN()

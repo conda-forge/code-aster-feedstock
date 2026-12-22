@@ -1,0 +1,18 @@
+Subject: endo_loca_tc_module: ENDO_LOCA_TC_NU0 is declared PUBLIC twice
+
+Not allowed by the Fortran standard: ifx stops with error #6251, gfortran
+accepts it. The type is still public, by the PUBLIC statement of the module.
+---
+diff --git a/bibfor/comport/endo_loca_tc_module.F90 b/bibfor/comport/endo_loca_tc_module.F90
+index 6ad8d5e..732120a 100644
+--- a/bibfor/comport/endo_loca_tc_module.F90
++++ b/bibfor/comport/endo_loca_tc_module.F90
+@@ -123,7 +123,7 @@ module endo_loca_tc_module
+     end type ENDO_LOCA_TC
+ 
+     ! Classe héritée pour le cas avec NU=0
+-    type, extends(ENDO_LOCA_TC), public:: ENDO_LOCA_TC_NU0
++    type, extends(ENDO_LOCA_TC):: ENDO_LOCA_TC_NU0
+     contains
+         procedure, pass:: NullifyPoisson => ReturnTrue
+     end type

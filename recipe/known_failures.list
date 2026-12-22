@@ -44,3 +44,11 @@ sdnd111a
 ssnp178k
 ssnp175j
 zzzz509f
+
+# 18.2.1: non-regression values depend on the CPU of the CI machine: the same jobs give two sets of
+# results for both testcases, whatever the python version or MPI (to be reported upstream)
+# cont018c (new): sums of displacements that cancel out (~1e-5, for 1e-3 imposed), relative
+# differences of 3e-5 to 9e-4 for a 1e-6 tolerance
+# ssnp178u: relative differences of 2e-3 to 7e-3, passes on the other type of machine
+cont018c
+ssnp178u

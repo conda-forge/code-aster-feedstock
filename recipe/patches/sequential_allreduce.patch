@@ -1,0 +1,22 @@
+Subject: sequential build: allreduce over a single process returns the data itself
+
+The replacement of mpi4py used in sequential builds applied the operation to the
+elements of the data: allreduce([rank], SUM) returned a float instead of a list.
+PROJ_POINT (new in 18.2.1, used by REST_HOMO_LOCAL) failed with
+"TypeError: 'float' object is not iterable".
+---
+diff --git a/code_aster/Utilities/mpi_utils.py b/code_aster/Utilities/mpi_utils.py
+index 8444b71..42d297e 100644
+--- a/code_aster/Utilities/mpi_utils.py
++++ b/code_aster/Utilities/mpi_utils.py
+@@ -139,7 +139,9 @@ except ImportError:
+ 
+         def allreduce(self, data, op):
+             """Allreduce"""
+-            return op(force_list(data))
++            # the reduction over a single process is the data itself, as with mpi4py
++            # (applying 'op' would reduce the elements of a list together)
++            return data
+ 
+         def py2f(self):
+             """Return the communicator id."""

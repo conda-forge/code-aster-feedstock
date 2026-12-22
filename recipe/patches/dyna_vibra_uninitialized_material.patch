@@ -1,0 +1,18 @@
+Subject: DYNA_VIBRA (HARM): name of the material field not initialized
+
+Without CHAM_MATER, ledome returns an undefined name, then used by jeexin (from
+setOrieFields). With non-ASCII characters its hash code is negative: reads out of
+bounds, access violation now and then in sdld106a (seen on Windows).
+---
+diff --git a/bibfor/algorith/ledome.F90 b/bibfor/algorith/ledome.F90
+index 05756d7..b57e9b3 100644
+--- a/bibfor/algorith/ledome.F90
++++ b/bibfor/algorith/ledome.F90
+@@ -51,6 +51,7 @@ subroutine ledome(option, nomo, materi, mate, carele)
+ ! ----------------------------------------------------------------------
+ !
+     nomo = ' '
++    materi = ' '
+     mate = ' '
+     carele = ' '
+ !

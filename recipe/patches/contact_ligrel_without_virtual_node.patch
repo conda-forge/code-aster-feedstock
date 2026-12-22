@@ -1,0 +1,69 @@
+Subject: MPI: assembly fails if a domain has no virtual node in a LIGREL_CP
+
+ParallelContactFEDescriptor only creates the .LOGL object of the LIGREL_CP
+(LIAISON_MASSIF, contact) if the domain uses nodes owned by another one, and its
+entry of the .CRCO collection of the numbering is then empty too. nudeeq,
+nbddlMaxMa, assmam and assvec read them in any case and stop with <F> <JEVEUX_26>
+or <F> <JEVEUX1_61>, while nueffe_lag2, promor and lcp_update_alias_values already
+check that they exist. It depends on the partitioning: ssnp175p, run on 2
+processes since 18.1.19, fails or not from one run to another.
+---
+diff --git a/bibfor/assembla/assmam.F90 b/bibfor/assembla/assmam.F90
+index bb5d4aa..99a9f5a 100644
+--- a/bibfor/assembla/assmam.F90
++++ b/bibfor/assembla/assmam.F90
+@@ -477,7 +477,9 @@ subroutine assmam(jvBase, matrAsseZ, &
+             end if
+             if (lligrel_cp) then
+                 call asmpi_info(size=msize)
+-                if (msize > 1) then
++!               empty if this domain has no virtual node
++                call jeexin(jexnum(nu14//'.NUME.CRCO', ilinu), ier)
++                if (msize > 1 .and. ier .ne. 0) then
+                     call jeveuo(jexnum(nu14//'.NUME.CRCO', ilinu), 'L', vi=v_crco)
+                 end if
+                 call jeveuo(ligre1//".CMNO", 'L', vk24=v_cmno)
+diff --git a/bibfor/assembla/assvec.F90 b/bibfor/assembla/assvec.F90
+index d065c29..aadc5f5 100644
+--- a/bibfor/assembla/assvec.F90
++++ b/bibfor/assembla/assvec.F90
+@@ -369,7 +369,9 @@ subroutine assvec(jvBase, vectAsseZ, &
+                 end if
+                 if (lligrel_cp) then
+                     call asmpi_info(size=msize)
+-                    if (msize > 1) then
++!                   empty if this domain has no virtual node
++                    call jeexin(jexnum(numeCrcoJv, liliNume), iret)
++                    if (msize > 1 .and. iret .ne. 0) then
+                         call jeveuo(jexnum(numeCrcoJv, liliNume), 'L', vi=v_crco)
+                     end if
+                     liliNume2 = v_refp(liliNume)
+diff --git a/bibfor/assembla/nbddlMaxMa.F90 b/bibfor/assembla/nbddlMaxMa.F90
+index 110b475..20720f8 100644
+--- a/bibfor/assembla/nbddlMaxMa.F90
++++ b/bibfor/assembla/nbddlMaxMa.F90
+@@ -265,7 +265,9 @@ function nbddlMaxMa(nume_ddlz, matr_assez, nbmat, v_name_mat) result(maxDDLMa)
+                         end if
+                         if (lligrel_cp) then
+                             call asmpi_info(size=msize)
+-                            if (msize > 1) then
++!                           empty if this domain has no virtual node
++                            call jeexin(jexnum(nume_ddl//'.NUME.CRCO', ilinu), iret)
++                            if (msize > 1 .and. iret .ne. 0) then
+                                 call jeveuo(jexnum(nume_ddl//'.NUME.CRCO', ilinu), 'L', vi=v_crco)
+                             end if
+                             ilinu_ref = v_refp(ilinu)
+diff --git a/bibfor/assembla/nudeeq.F90 b/bibfor/assembla/nudeeq.F90
+index f8b18fe..524e65a 100644
+--- a/bibfor/assembla/nudeeq.F90
++++ b/bibfor/assembla/nudeeq.F90
+@@ -155,7 +155,8 @@ subroutine nudeeq(mesh, nb_node_mesh, nb_node_subs, nume_ddl, nb_equa, &
+                 call jeveuo(nomli//'._TCO', "L", vk24=tco)
+                 lligrel_cp = (tco(1) .eq. 'LIGREL_CP')
+             end if
+-            if (lligrel_cp) then
++!           .LOGL does not exist if this domain has no virtual node
++            if (lligrel_cp .and. length_prno .gt. 0) then
+                 call asmpi_info(size=msize)
+                 if (msize > 1) then
+                     call jeveuo(nomli//'.LOGL', 'L', vi=p_logl)
